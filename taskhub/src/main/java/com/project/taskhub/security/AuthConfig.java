@@ -1,6 +1,7 @@
 package com.project.taskhub.security;
 
 import com.project.taskhub.repository.UserRepository;
+import java.util.Locale;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -18,8 +19,7 @@ public class AuthConfig implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository
-                .findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
-                .orElseThrow(
-                        () -> new UsernameNotFoundException("Usuário não encontrado: " + email));
+                .findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new UsernameNotFoundException("Credenciais inválidas"));
     }
 }

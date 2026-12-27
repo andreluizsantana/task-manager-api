@@ -12,7 +12,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -135,11 +134,11 @@ public class User extends TaskBase implements UserDetails {
         if (obj == null) return false;
         if (getClass() != obj.getClass()) return false;
         User other = (User) obj;
-        return Objects.equals(id, other.id);
+        return id != null && id.equals(other.id);
     }
 
     @Override
-    public String toString() {
-        return "User [id=" + id + ", name=" + name + ", email=" + email + "]";
+    public int hashCode() {
+        return User.class.hashCode();
     }
 }

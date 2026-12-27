@@ -15,6 +15,7 @@ import com.project.taskhub.dto.response.TaskResponseDTO;
 import com.project.taskhub.dto.update.TaskUpdateDTO;
 import com.project.taskhub.entity.enums.StatusTask;
 import com.project.taskhub.entity.enums.TipoRecorrencia;
+import com.project.taskhub.repository.UserRepository;
 import com.project.taskhub.security.JWTUserData;
 import com.project.taskhub.security.TokenConfiguration;
 import com.project.taskhub.service.TaskService;
@@ -23,15 +24,17 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(TaskController.class)
 @AutoConfigureMockMvc
@@ -39,9 +42,11 @@ class TaskControllerTest {
 
     @Autowired private MockMvc mockMvc;
 
+    @MockitoBean private UserDetailsService details;
     @MockitoBean private TaskService taskService;
 
     @MockitoBean private TokenConfiguration tokenConfiguration;
+    @MockitoBean private UserRepository users;
 
     private final TaskResponseDTO response =
             new TaskResponseDTO(
@@ -61,7 +66,9 @@ class TaskControllerTest {
     void listTasks_returnsPage() throws Exception {
         Page<TaskResponseDTO> page = new PageImpl<>(List.of(response));
         when(taskService.listTasks(
-                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(7L)))
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.eq(7L),
+                        org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/tasks").with(authenticatedUser()))
@@ -170,7 +177,7 @@ class TaskControllerTest {
                 .andExpect(status().isNoContent());
     }
 
-    private org.springframework.test.web.servlet.request.RequestPostProcessor authenticatedUser() {
+    private RequestPostProcessor authenticatedUser() {
         var principal = new JWTUserData(7L, "user@example.com");
         var auth =
                 new UsernamePasswordAuthenticationToken(

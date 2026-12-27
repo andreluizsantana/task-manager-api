@@ -15,6 +15,7 @@ import com.project.taskhub.dto.response.TaskResponseDTO;
 import com.project.taskhub.dto.update.TaskUpdateDTO;
 import com.project.taskhub.entity.Task;
 import com.project.taskhub.entity.TaskGroup;
+import com.project.taskhub.entity.User;
 import com.project.taskhub.entity.enums.StatusTask;
 import com.project.taskhub.entity.enums.TipoRecorrencia;
 import com.project.taskhub.exceptions.TaskNotFoundException;
@@ -22,7 +23,9 @@ import com.project.taskhub.exceptions.TaskRecurrenceException;
 import com.project.taskhub.repository.TaskGroupRepository;
 import com.project.taskhub.repository.TaskRepository;
 import com.project.taskhub.repository.UserRepository;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +51,12 @@ class TaskServiceTest {
     @BeforeEach
     void setUp() {
         taskService =
-                new TaskService(taskMapper, taskRepository, taskGroupRepository, userRepository);
+                new TaskService(
+                        taskMapper,
+                        taskRepository,
+                        taskGroupRepository,
+                        userRepository,
+                        Clock.systemUTC());
     }
 
     private TaskRequestDTO singleTaskRequest() {
@@ -123,7 +131,7 @@ class TaskServiceTest {
                         null);
 
         when(taskGroupRepository.save(any(TaskGroup.class))).thenReturn(group);
-        when(userRepository.getReferenceById(7L)).thenReturn(new com.project.taskhub.entity.User());
+        when(userRepository.getReferenceById(7L)).thenReturn(new User());
         when(taskMapper.toEntity(dto)).thenReturn(task);
         when(taskRepository.saveAll(anyList())).thenReturn(List.of(saved, saved));
         when(taskMapper.toDTO(any(Task.class))).thenReturn(response);
@@ -206,7 +214,7 @@ class TaskServiceTest {
                         null);
 
         when(taskRepository.findByIdAndOwnerId(1L, 7L)).thenReturn(Optional.of(task));
-        when(taskRepository.save(task)).thenReturn(task);
+        when(taskRepository.saveAndFlush(task)).thenReturn(task);
         when(taskMapper.toDTO(task)).thenReturn(response);
 
         TaskResponseDTO result = taskService.updateTask(1L, dto, 7L);
@@ -293,7 +301,7 @@ class TaskServiceTest {
         when(taskRepository.findAllByOwnerId(7L, pageable)).thenReturn(tasks);
         when(taskMapper.toDTO(task)).thenReturn(response);
 
-        Page<TaskResponseDTO> result = taskService.listTasks(pageable, 7L);
+        Page<TaskResponseDTO> result = taskService.listTasks(pageable, 7L, null);
 
         assertThat(result.getContent()).hasSize(1).containsExactly(response);
     }
@@ -301,12 +309,12 @@ class TaskServiceTest {
     @Test
     @DisplayName("markOverdueTasks: pending overdue tasks are marked as not executed")
     void markOverdueTasks_whenOverdue_updatesStatus() {
-        Task overdue = new Task("Title", "Description", LocalDate.now().minusDays(1));
 
         when(taskRepository.markOverdue(
                         eq(StatusTask.PENDENTE),
                         eq(StatusTask.NAO_EXECUTADA),
-                        any(LocalDate.class)))
+                        any(LocalDate.class),
+                        any(LocalDateTime.class)))
                 .thenReturn(1);
 
         taskService.markOverdueTasks();
@@ -315,6 +323,7 @@ class TaskServiceTest {
                 .markOverdue(
                         eq(StatusTask.PENDENTE),
                         eq(StatusTask.NAO_EXECUTADA),
-                        any(LocalDate.class));
+                        any(LocalDate.class),
+                        any(LocalDateTime.class));
     }
 }

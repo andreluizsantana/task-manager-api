@@ -1,0 +1,8 @@
+**
+!taskhub/
+!taskhub/pom.xml
+!taskhub/mvnw
+!taskhub/.mvn/**
+!taskhub/src/**
+**/*.local.properties
+**/.env*

@@ -1,72 +1,69 @@
 package com.project.taskhub.controller;
 
-import com.project.taskhub.dto.mapper.UserMapper;
 import com.project.taskhub.dto.request.LoginRequestDTO;
 import com.project.taskhub.dto.request.RegisterUserRequestDTO;
 import com.project.taskhub.dto.response.LoginResponseDTO;
 import com.project.taskhub.dto.response.RegisterUserResponseDTO;
-import com.project.taskhub.entity.User;
-import com.project.taskhub.repository.UserRepository;
-import com.project.taskhub.security.TokenConfiguration;
+import com.project.taskhub.service.AuthService;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@ApiResponse(
+        responseCode = "400",
+        description = "Entrada inválida",
+        content =
+                @Content(
+                        mediaType = "application/problem+json",
+                        schema = @Schema(implementation = ProblemDetail.class),
+                        examples =
+                                @ExampleObject(
+                                        value =
+                                                """
+ {"type":"about:blank","title":"Bad Request","status":400,"detail":"Requisição inválida.","errors":{"email":"Email obrigatório."}}
+ """)))
 @RestController
 @RequestMapping("/api/auth")
 public class AuthenticatorController {
 
-    private final UserMapper userMapper;
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
-    private final TokenConfiguration tokenConfiguration;
+    private final AuthService auth;
 
-    public AuthenticatorController(
-            UserRepository userRepository,
-            UserMapper userMapper,
-            PasswordEncoder passwordEncoder,
-            @Lazy AuthenticationManager authenticationManager,
-            TokenConfiguration tokenConfiguration) {
-        this.userRepository = userRepository;
-        this.userMapper = userMapper;
-        this.passwordEncoder = passwordEncoder;
-        this.authenticationManager = authenticationManager;
-        this.tokenConfiguration = tokenConfiguration;
+    public AuthenticatorController(AuthService auth) {
+        this.auth = auth;
     }
 
+    @ApiResponse(
+            responseCode = "401",
+            description = "Credenciais inválidas",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
+    @ResponseStatus(HttpStatus.OK)
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO dto) {
-        UsernamePasswordAuthenticationToken credentials =
-                new UsernamePasswordAuthenticationToken(dto.email(), dto.password());
-        Authentication auth = authenticationManager.authenticate(credentials);
-        User user = (User) auth.getPrincipal();
-        String token = tokenConfiguration.generateToken(user);
-
-        return ResponseEntity.ok(new LoginResponseDTO(token));
+    public LoginResponseDTO login(@Valid @RequestBody LoginRequestDTO dto) {
+        return auth.login(dto);
     }
 
+    @ApiResponse(
+            responseCode = "409",
+            description = "E-mail já cadastrado",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemDetail.class)))
     @PostMapping("/register")
-    public ResponseEntity<RegisterUserResponseDTO> register(
-            @Valid @RequestBody RegisterUserRequestDTO dto) {
-        User user = userMapper.toEntity(dto);
-        user.setEmail(dto.email().trim().toLowerCase(java.util.Locale.ROOT));
-        if (userRepository.existsByEmail(user.getEmail())) {
-            throw new DataIntegrityViolationException("Email já cadastrado.");
-        }
-        user.setPassword(passwordEncoder.encode(dto.password()));
-        userRepository.save(user);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(userMapper.toRegisterDTO(user));
+    @ResponseStatus(HttpStatus.CREATED)
+    public RegisterUserResponseDTO register(@Valid @RequestBody RegisterUserRequestDTO dto) {
+        return auth.register(dto);
     }
 }

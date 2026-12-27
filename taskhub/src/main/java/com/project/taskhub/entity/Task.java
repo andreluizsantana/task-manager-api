@@ -14,11 +14,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.util.Objects;
 
 @Entity
 @Table(name = "tasks")
@@ -34,6 +34,8 @@ public class Task extends TaskBase implements Serializable {
             initialValue = 1,
             allocationSize = 1)
     private Long id;
+
+    @Version private long version;
 
     @NotBlank(message = "O título é obrigatório")
     @Size(max = 120, message = "O título deve ter no máximo 120 caracteres")
@@ -137,7 +139,7 @@ public class Task extends TaskBase implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Task.class.hashCode();
     }
 
     public StatusTask getStatus() {
@@ -162,11 +164,6 @@ public class Task extends TaskBase implements Serializable {
         if (obj == null) return false;
         if (getClass() != obj.getClass()) return false;
         Task other = (Task) obj;
-        return Objects.equals(id, other.id);
-    }
-
-    @Override
-    public String toString() {
-        return "Task [id=" + id + ", title=" + title + ", description=" + description + "]";
+        return id != null && id.equals(other.id);
     }
 }

@@ -1,5 +1,6 @@
 package com.project.taskhub.security;
 
+import com.project.taskhub.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,8 +16,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class SecurityFilter extends OncePerRequestFilter {
 
     private final TokenConfiguration tokenConfiguration;
+    private final UserRepository users;
 
-    public SecurityFilter(TokenConfiguration tokenConfiguration) {
+    public SecurityFilter(TokenConfiguration tokenConfiguration, UserRepository users) {
+        this.users = users;
         this.tokenConfiguration = tokenConfiguration;
     }
 
@@ -24,17 +27,23 @@ public class SecurityFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String autho = request.getHeader("Authorization");
+        String authorization = request.getHeader("Authorization");
 
-        if (autho != null && autho.startsWith("Bearer ")) {
-            String token = autho.substring(7);
-            var optionUser = tokenConfiguration.validateToken(token);
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String token = authorization.substring(7);
+            var optionUser =
+                    tokenConfiguration
+                            .validateToken(token)
+                            .filter(
+                                    u ->
+                                            users.existsByIdAndEmailAndInactiveFalse(
+                                                    u.userId(), u.email()));
 
             if (optionUser.isPresent()) {
-                var jwtuserdata = optionUser.get();
+                var principal = optionUser.get();
                 var auth =
                         new UsernamePasswordAuthenticationToken(
-                                jwtuserdata, null, Collections.emptyList());
+                                principal, null, Collections.emptyList());
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }
